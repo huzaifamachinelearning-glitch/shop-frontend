@@ -27,6 +27,8 @@ export default function Navbar() {
         {user ? (
           <>
             <span>Hi, {user.name}</span>
+            <Link href="/cart">Cart</Link>
+            <Link href="/wishlist">Wishlist</Link>
             <button onClick={handleLogout}>Logout</button>
           </>
         ) : (
