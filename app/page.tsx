@@ -15,19 +15,18 @@ type Product = {
   name: string;
   description: string;
   price: number;
+  category: string;
   variants: Variant[];
 };
 
 export default function Home() {
   const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
-  const [user, setUser] = useState<{ name: string } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("all");
 
   useEffect(() => {
-    const storedUser = localStorage.getItem("user");
-    if (storedUser) setUser(JSON.parse(storedUser));
-
     fetch(`${process.env.NEXT_PUBLIC_API_URL}/products`)
       .then((res) => res.json())
       .then((data) => {
@@ -37,40 +36,48 @@ export default function Home() {
       .catch(() => setLoading(false));
   }, []);
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    setUser(null);
-  };
+  const categories = ["all", ...Array.from(new Set(products.map((p) => p.category).filter(Boolean)))];
+
+  const filtered = products.filter((p) => {
+    const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase());
+    const matchesCategory = category === "all" || p.category === category;
+    return matchesSearch && matchesCategory;
+  });
 
   return (
     <main style={{ maxWidth: 800, margin: "0 auto", padding: 20 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <h1>Shop</h1>
-        {user ? (
-          <div>
-            <span>Welcome, {user.name}</span>{" "}
-            <button onClick={handleLogout}>Logout</button>
-          </div>
-        ) : (
-          <button onClick={() => router.push("/login")}>Login</button>
-        )}
+      <h1>Products</h1>
+
+      <div style={{ display: "flex", gap: 10, marginBottom: 20 }}>
+        <input
+          type="text"
+          placeholder="Search products..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          style={{ flex: 1, padding: 8 }}
+        />
+        <select value={category} onChange={(e) => setCategory(e.target.value)} style={{ padding: 8 }}>
+          {categories.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
       </div>
 
-      <h2 style={{ marginTop: 30 }}>Products</h2>
-
       {loading && <p>Loading...</p>}
-      {!loading && products.length === 0 && <p>Koi product nahi mila</p>}
+      {!loading && filtered.length === 0 && <p>Koi product nahi mila</p>}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16 }}>
-        {products.map((p) => (
-          <div key={p.id} style={{ border: "1px solid #ccc", borderRadius: 8, padding: 12 }}>
+        {filtered.map((p) => (
+          <div
+            key={p.id}
+            onClick={() => router.push(`/products/${p.id}`)}
+            style={{ border: "1px solid #ccc", borderRadius: 8, padding: 12, cursor: "pointer" }}
+          >
             <h3>{p.name}</h3>
             <p>{p.description}</p>
             <p>₹{p.price}</p>
-            <p style={{ fontSize: 12, color: "#666" }}>
-              {p.variants.map((v) => `${v.size || ""} ${v.color || ""}`).join(", ")}
-            </p>
           </div>
         ))}
       </div>
