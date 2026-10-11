@@ -17,6 +17,7 @@ type Product = {
   description: string;
   price: number;
   category: string;
+  imageUrls: string[];
   variants: Variant[];
 };
 
@@ -27,6 +28,7 @@ export default function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedVariant, setSelectedVariant] = useState<string | null>(null);
+  const [activeImage, setActiveImage] = useState(0);
 
   useEffect(() => {
     fetch(`${process.env.NEXT_PUBLIC_API_URL}/products/${params.id}`)
@@ -45,14 +47,87 @@ export default function ProductDetailPage() {
       });
   }, [params.id]);
 
+  const addToCart = async () => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      router.push("/login");
+      return;
+    }
+    await fetch(`${process.env.NEXT_PUBLIC_API_URL}/cart`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ variantId: selectedVariant, quantity: 1 }),
+    });
+    router.push("/cart");
+  };
+
+  const addToWishlist = async () => {
+    const token = localStorage.getItem("token");
+    if (!token || !product) {
+      router.push("/login");
+      return;
+    }
+    await fetch(`${process.env.NEXT_PUBLIC_API_URL}/wishlist`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ productId: product.id }),
+    });
+    alert("Wishlist me add ho gaya");
+  };
+
   if (loading) return <p style={{ padding: 20 }}>Loading...</p>;
-  if (error || !product) return <p style={{ padding: 20 }}>{error || "Product nahi mila"}</p>;
+  if (error || !product)
+    return <p style={{ padding: 20 }}>{error || "Product nahi mila"}</p>;
+
+  const hasImages = product.imageUrls && product.imageUrls.length > 0;
 
   return (
     <div style={{ maxWidth: 700, margin: "0 auto", padding: 20 }}>
       <button onClick={() => router.push("/")} style={{ marginBottom: 20 }}>
         ← Back
       </button>
+
+      {hasImages && (
+        <div style={{ marginBottom: 20 }}>
+          <img
+            src={product.imageUrls[activeImage]}
+            alt={product.name}
+            style={{
+              width: "100%",
+              maxHeight: 420,
+              objectFit: "contain",
+              borderRadius: 8,
+              background: "#f7f7f7",
+            }}
+          />
+          {product.imageUrls.length > 1 && (
+            <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+              {product.imageUrls.map((url, i) => (
+                <img
+                  key={url}
+                  src={url}
+                  alt=""
+                  onClick={() => setActiveImage(i)}
+                  style={{
+                    width: 64,
+                    height: 64,
+                    objectFit: "cover",
+                    borderRadius: 6,
+                    cursor: "pointer",
+                    border: i === activeImage ? "2px solid #000" : "1px solid #ccc",
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <h1>{product.name}</h1>
       <p style={{ color: "#555" }}>{product.category}</p>
@@ -81,47 +156,17 @@ export default function ProductDetailPage() {
       <button
         disabled={!selectedVariant}
         style={{ marginTop: 20, padding: "12px 20px", width: "100%" }}
-        onClick={async () => {
-  const token = localStorage.getItem("token");
-  if (!token) {
-    router.push("/login");
-    return;
-  }
-  await fetch(`${process.env.NEXT_PUBLIC_API_URL}/cart`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({ variantId: selectedVariant, quantity: 1 }),
-  });
-  alert("Cart me add ho gaya");
-  router.push("/cart");
-}}
+        onClick={addToCart}
       >
         Add to cart
       </button>
+
       <button
-  style={{ marginTop: 10, padding: "12px 20px", width: "100%" }}
-  onClick={async () => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      router.push("/login");
-      return;
-    }
-    await fetch(`${process.env.NEXT_PUBLIC_API_URL}/wishlist`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ productId: product.id }),
-    });
-    alert("Wishlist me add ho gaya");
-  }}
->
-  ♥ Add to wishlist
-</button>
+        style={{ marginTop: 10, padding: "12px 20px", width: "100%" }}
+        onClick={addToWishlist}
+      >
+        ♥ Add to wishlist
+      </button>
     </div>
   );
 }

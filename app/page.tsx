@@ -16,6 +16,7 @@ type Product = {
   description: string;
   price: number;
   category: string;
+  imageUrls: string[];
   variants: Variant[];
 };
 
@@ -36,7 +37,10 @@ export default function Home() {
       .catch(() => setLoading(false));
   }, []);
 
-  const categories = ["all", ...Array.from(new Set(products.map((p) => p.category).filter(Boolean)))];
+  const categories = [
+    "all",
+    ...Array.from(new Set(products.map((p) => p.category).filter(Boolean))),
+  ];
 
   const filtered = products.filter((p) => {
     const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase());
@@ -45,7 +49,7 @@ export default function Home() {
   });
 
   return (
-    <main style={{ maxWidth: 800, margin: "0 auto", padding: 20 }}>
+    <main style={{ maxWidth: 900, margin: "0 auto", padding: 20 }}>
       <h1>Products</h1>
 
       <div style={{ display: "flex", gap: 10, marginBottom: 20 }}>
@@ -56,7 +60,11 @@ export default function Home() {
           onChange={(e) => setSearch(e.target.value)}
           style={{ flex: 1, padding: 8 }}
         />
-        <select value={category} onChange={(e) => setCategory(e.target.value)} style={{ padding: 8 }}>
+        <select
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          style={{ padding: 8 }}
+        >
           {categories.map((c) => (
             <option key={c} value={c}>
               {c}
@@ -68,15 +76,55 @@ export default function Home() {
       {loading && <p>Loading...</p>}
       {!loading && filtered.length === 0 && <p>Koi product nahi mila</p>}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16 }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
+          gap: 16,
+        }}
+      >
         {filtered.map((p) => (
           <div
             key={p.id}
             onClick={() => router.push(`/products/${p.id}`)}
-            style={{ border: "1px solid #ccc", borderRadius: 8, padding: 12, cursor: "pointer" }}
+            style={{
+              border: "1px solid #ccc",
+              borderRadius: 8,
+              padding: 12,
+              cursor: "pointer",
+            }}
           >
+            {p.imageUrls && p.imageUrls.length > 0 ? (
+              <img
+                src={p.imageUrls[0]}
+                alt={p.name}
+                style={{
+                  width: "100%",
+                  height: 180,
+                  objectFit: "cover",
+                  borderRadius: 6,
+                  marginBottom: 8,
+                }}
+              />
+            ) : (
+              <div
+                style={{
+                  width: "100%",
+                  height: 180,
+                  background: "#f0f0f0",
+                  borderRadius: 6,
+                  marginBottom: 8,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "#999",
+                  fontSize: 13,
+                }}
+              >
+                No photo
+              </div>
+            )}
             <h3>{p.name}</h3>
-            <p>{p.description}</p>
             <p>₹{p.price}</p>
           </div>
         ))}
