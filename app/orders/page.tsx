@@ -53,7 +53,10 @@ export default function OrdersPage() {
       {orders.length === 0 && <p>Abhi koi order nahi hai</p>}
 
       {orders.map((order) => (
-        <div key={order.id} style={{ border: "1px solid #ccc", borderRadius: 8, padding: 14, marginBottom: 16 }}>
+        <div
+          key={order.id}
+          style={{ border: "1px solid #ccc", borderRadius: 8, padding: 14, marginBottom: 16 }}
+        >
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <strong>Order #{order.id.slice(0, 8)}</strong>
             <span>{order.status}</span>
@@ -63,7 +66,10 @@ export default function OrdersPage() {
           </p>
 
           {order.items.map((item) => (
-            <div key={item.id} style={{ display: "flex", justifyContent: "space-between", padding: "4px 0" }}>
+            <div
+              key={item.id}
+              style={{ display: "flex", justifyContent: "space-between", padding: "4px 0" }}
+            >
               <span>
                 {item.productName} {item.size} {item.color} x{item.quantity}
               </span>

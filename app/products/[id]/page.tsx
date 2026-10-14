@@ -29,7 +29,7 @@ export default function ProductDetailPage() {
   const [error, setError] = useState("");
   const [selectedVariant, setSelectedVariant] = useState<string | null>(null);
   const [activeImage, setActiveImage] = useState(0);
-
+ 
   useEffect(() => {
     fetch(`${process.env.NEXT_PUBLIC_API_URL}/products/${params.id}`)
       .then((res) => {
@@ -46,7 +46,7 @@ export default function ProductDetailPage() {
         setLoading(false);
       });
   }, [params.id]);
-
+ 
   const addToCart = async () => {
     const token = localStorage.getItem("token");
     if (!token) {
@@ -63,7 +63,7 @@ export default function ProductDetailPage() {
     });
     router.push("/cart");
   };
-
+ 
   const addToWishlist = async () => {
     const token = localStorage.getItem("token");
     if (!token || !product) {
@@ -80,19 +80,19 @@ export default function ProductDetailPage() {
     });
     alert("Wishlist me add ho gaya");
   };
-
+ 
   if (loading) return <p style={{ padding: 20 }}>Loading...</p>;
   if (error || !product)
     return <p style={{ padding: 20 }}>{error || "Product nahi mila"}</p>;
-
+ 
   const hasImages = product.imageUrls && product.imageUrls.length > 0;
-
+ 
   return (
     <div style={{ maxWidth: 700, margin: "0 auto", padding: 20 }}>
       <button onClick={() => router.push("/")} style={{ marginBottom: 20 }}>
         ← Back
       </button>
-
+ 
       {hasImages && (
         <div style={{ marginBottom: 20 }}>
           <img
@@ -128,12 +128,12 @@ export default function ProductDetailPage() {
           )}
         </div>
       )}
-
+ 
       <h1>{product.name}</h1>
       <p style={{ color: "#555" }}>{product.category}</p>
       <p style={{ fontSize: 22, fontWeight: "bold" }}>₹{product.price}</p>
       <p>{product.description}</p>
-
+ 
       <h3>Variant select karo</h3>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         {product.variants.map((v) => (
@@ -152,7 +152,7 @@ export default function ProductDetailPage() {
           </button>
         ))}
       </div>
-
+ 
       <button
         disabled={!selectedVariant}
         style={{ marginTop: 20, padding: "12px 20px", width: "100%" }}
@@ -160,7 +160,7 @@ export default function ProductDetailPage() {
       >
         Add to cart
       </button>
-
+ 
       <button
         style={{ marginTop: 10, padding: "12px 20px", width: "100%" }}
         onClick={addToWishlist}
