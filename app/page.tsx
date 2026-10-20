@@ -20,6 +20,8 @@ type Product = {
   variants: Variant[];
 };
 
+const formatPrice = (n: number) => "₹" + n.toLocaleString("en-IN");
+
 export default function Home() {
   const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
@@ -31,7 +33,7 @@ export default function Home() {
     fetch(`${process.env.NEXT_PUBLIC_API_URL}/products`)
       .then((res) => res.json())
       .then((data) => {
-        setProducts(data);
+        setProducts(Array.isArray(data) ? data : []);
         setLoading(false);
       })
       .catch(() => setLoading(false));
@@ -49,86 +51,71 @@ export default function Home() {
   });
 
   return (
-    <main style={{ maxWidth: 900, margin: "0 auto", padding: 20 }}>
-      <h1>Products</h1>
+    <>
+      <section className="hero">
+        <p className="eyebrow">Kamal Textile</p>
+        <h1>Classic Style, Crafted for Comfort</h1>
+        <div className="rule" />
+        <p className="hero-sub">
+          Quality fabrics and timeless designs for the whole family.
+        </p>
+        <a href="#collection" className="hero-btn">
+          Shop the collection
+        </a>
+      </section>
 
-      <div style={{ display: "flex", gap: 10, marginBottom: 20 }}>
-        <input
-          type="text"
-          placeholder="Search products..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          style={{ flex: 1, padding: 8 }}
-        />
-        <select
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          style={{ padding: 8 }}
-        >
-          {categories.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-      </div>
+      <main id="collection" className="container-x section">
+        <h2 className="section-title" style={{ textAlign: "center" }}>
+          Our Collection
+        </h2>
 
-      {loading && <p>Loading...</p>}
-      {!loading && filtered.length === 0 && <p>Koi product nahi mila</p>}
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
-          gap: 16,
-        }}
-      >
-        {filtered.map((p) => (
-          <div
-            key={p.id}
-            onClick={() => router.push(`/products/${p.id}`)}
-            style={{
-              border: "1px solid #ccc",
-              borderRadius: 8,
-              padding: 12,
-              cursor: "pointer",
-            }}
-          >
-            {p.imageUrls && p.imageUrls.length > 0 ? (
-              <img
-                src={p.imageUrls[0]}
-                alt={p.name}
-                style={{
-                  width: "100%",
-                  height: 180,
-                  objectFit: "cover",
-                  borderRadius: 6,
-                  marginBottom: 8,
-                }}
-              />
-            ) : (
-              <div
-                style={{
-                  width: "100%",
-                  height: 180,
-                  background: "#f0f0f0",
-                  borderRadius: 6,
-                  marginBottom: 8,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: "#999",
-                  fontSize: 13,
-                }}
+        <div className="toolbar">
+          <input
+            type="text"
+            className="search"
+            placeholder="Search products..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <div className="pills">
+            {categories.map((c) => (
+              <button
+                key={c}
+                className={`pill ${category === c ? "active" : ""}`}
+                onClick={() => setCategory(c)}
               >
-                No photo
-              </div>
-            )}
-            <h3>{p.name}</h3>
-            <p>₹{p.price}</p>
+                {c}
+              </button>
+            ))}
           </div>
-        ))}
-      </div>
-    </main>
+        </div>
+
+        {loading && <p>Loading...</p>}
+        {!loading && filtered.length === 0 && <p>Koi product nahi mila</p>}
+
+        <div className="grid-products">
+          {filtered.map((p) => (
+            <div
+              key={p.id}
+              className="pcard"
+              onClick={() => router.push(`/products/${p.id}`)}
+            >
+              <div className="pcard-img">
+                {p.imageUrls && p.imageUrls.length > 0 ? (
+                  <img src={p.imageUrls[0]} alt={p.name} />
+                ) : (
+                  <span className="pcard-empty">K</span>
+                )}
+              </div>
+              <div className="pcard-body">
+                {p.category && <p className="pcard-cat">{p.category}</p>}
+                <h3 className="pcard-name">{p.name}</h3>
+                <p className="pcard-price">{formatPrice(p.price)}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </main>
+    </>
   );
 }
