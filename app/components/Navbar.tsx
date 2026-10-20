@@ -6,7 +6,7 @@ import Link from "next/link";
 
 export default function Navbar() {
   const router = useRouter();
-  const [user, setUser] = useState<{ name: string } | null>(null);
+  const [user, setUser] = useState<{ name: string; role?: string } | null>(null);
 
   useEffect(() => {
     const storedUser = localStorage.getItem("user");
@@ -30,6 +30,13 @@ export default function Navbar() {
             <Link href="/cart">Cart</Link>
             <Link href="/wishlist">Wishlist</Link>
             <Link href="/orders">Orders</Link>
+            {user.role === "admin" && (
+              <>
+                <Link href="/admin/add-product">Add product</Link>
+                <Link href="/admin/orders">All orders</Link>
+                <Link href="/admin/coupons">Coupons</Link>
+              </>
+            )}
             <button onClick={handleLogout}>Logout</button>
           </>
         ) : (
