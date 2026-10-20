@@ -21,6 +21,14 @@ type Product = {
   variants: Variant[];
 };
 
+type Review = {
+  id: string;
+  userName: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+};
+
 export default function ProductDetailPage() {
   const params = useParams();
   const router = useRouter();
