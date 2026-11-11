@@ -21,6 +21,8 @@ type Order = {
   items: OrderItem[];
 };
 
+const money = (n: number) => "₹" + n.toLocaleString("en-IN");
+
 export default function OrdersPage() {
   const router = useRouter();
   const [orders, setOrders] = useState<Order[]>([]);
@@ -36,51 +38,58 @@ export default function OrdersPage() {
     fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders/my-orders`, {
       headers: { Authorization: `Bearer ${token}` },
     })
-      .then((res) => res.json())
-      .then((data) => {
-        setOrders(data);
+      .then(async (res) => {
+        if (res.status === 401) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          router.push("/login");
+          return;
+        }
+        const data = await res.json();
+        setOrders(Array.isArray(data) ? data : []);
         setLoading(false);
       })
       .catch(() => setLoading(false));
   }, []);
 
-  if (loading) return <p style={{ padding: 20 }}>Loading...</p>;
+  if (loading) return <p className="page muted">Loading...</p>;
 
   return (
-    <div style={{ maxWidth: 700, margin: "0 auto", padding: 20 }}>
+    <div className="page">
       <h1>My orders</h1>
 
-      {orders.length === 0 && <p>Abhi koi order nahi hai</p>}
+      {orders.length === 0 && <p className="muted">Abhi koi order nahi hai.</p>}
 
       {orders.map((order) => (
-        <div
-          key={order.id}
-          style={{ border: "1px solid #ccc", borderRadius: 8, padding: 14, marginBottom: 16 }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
+        <div key={order.id} className="panel" style={{ marginBottom: 18 }}>
+          <div className="row">
             <strong>Order #{order.id.slice(0, 8)}</strong>
-            <span>{order.status}</span>
+            <span className={`badge badge-${order.status}`}>{order.status}</span>
           </div>
-          <p style={{ fontSize: 13, color: "#666" }}>
-            {new Date(order.createdAt).toLocaleDateString()}
+          <p className="muted" style={{ marginBottom: 10 }}>
+            {new Date(order.createdAt).toLocaleDateString("en-IN")}
           </p>
 
           {order.items.map((item) => (
-            <div
-              key={item.id}
-              style={{ display: "flex", justifyContent: "space-between", padding: "4px 0" }}
-            >
+            <div key={item.id} className="row" style={{ padding: "4px 0" }}>
               <span>
-                {item.productName} {item.size} {item.color} x{item.quantity}
+                {item.productName}{" "}
+                <span className="muted">
+                  {[item.size, item.color].filter(Boolean).join(" · ")} x{item.quantity}
+                </span>
               </span>
-              <span>₹{item.price * item.quantity}</span>
+              <span>{money(item.price * item.quantity)}</span>
             </div>
           ))}
 
-          <p style={{ marginTop: 8 }}>
-            <strong>Total: ₹{order.total.toFixed(2)}</strong>
+          <hr className="divider" />
+          <div className="row">
+            <strong>Total</strong>
+            <strong>{money(order.total)}</strong>
+          </div>
+          <p className="muted" style={{ marginTop: 8 }}>
+            Address: {order.address}
           </p>
-          <p style={{ fontSize: 13 }}>Address: {order.address}</p>
         </div>
       ))}
     </div>

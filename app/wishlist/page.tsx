@@ -9,7 +9,8 @@ type WishlistItem = {
     id: string;
     name: string;
     price: number;
-    description: string;
+    category: string;
+    imageUrls: string[];
   };
 };
 
@@ -30,9 +31,15 @@ export default function WishlistPage() {
     fetch(`${process.env.NEXT_PUBLIC_API_URL}/wishlist`, {
       headers: { Authorization: `Bearer ${token}` },
     })
-      .then((res) => res.json())
-      .then((data) => {
-        setItems(data);
+      .then(async (res) => {
+        if (res.status === 401) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          router.push("/login");
+          return;
+        }
+        const data = await res.json();
+        setItems(Array.isArray(data) ? data : []);
         setLoading(false);
       })
       .catch(() => setLoading(false));
@@ -43,35 +50,42 @@ export default function WishlistPage() {
   }, []);
 
   const removeItem = async (id: string) => {
-    const token = getToken();
     await fetch(`${process.env.NEXT_PUBLIC_API_URL}/wishlist/${id}`, {
       method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${getToken()}` },
     });
     fetchWishlist();
   };
 
-  if (loading) return <p style={{ padding: 20 }}>Loading...</p>;
+  if (loading) return <p className="page muted">Loading...</p>;
 
   return (
-    <div style={{ maxWidth: 700, margin: "0 auto", padding: 20 }}>
+    <div className="container-x section">
       <h1>Wishlist</h1>
+      {items.length === 0 && <p className="muted">Wishlist khaali hai.</p>}
 
-      {items.length === 0 && <p>Wishlist khaali hai</p>}
-
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16 }}>
+      <div className="grid-products" style={{ marginTop: 20 }}>
         {items.map((item) => (
-          <div key={item.id} style={{ border: "1px solid #ccc", borderRadius: 8, padding: 12 }}>
-            <h3
-              onClick={() => router.push(`/products/${item.product.id}`)}
-              style={{ cursor: "pointer" }}
-            >
-              {item.product.name}
-            </h3>
-            <p>₹{item.product.price}</p>
-            <button onClick={() => removeItem(item.id)} style={{ color: "red" }}>
-              Remove
-            </button>
+          <div key={item.id} className="pcard">
+            <div className="pcard-img" onClick={() => router.push(`/products/${item.product.id}`)}>
+              {item.product.imageUrls?.[0] ? (
+                <img src={item.product.imageUrls[0]} alt={item.product.name} />
+              ) : (
+                <span className="pcard-empty">K</span>
+              )}
+            </div>
+            <div className="pcard-body">
+              {item.product.category && <p className="pcard-cat">{item.product.category}</p>}
+              <h3 className="pcard-name">{item.product.name}</h3>
+              <p className="pcard-price">₹{item.product.price.toLocaleString("en-IN")}</p>
+              <button
+                className="btn-small btn-danger"
+                style={{ marginTop: 10 }}
+                onClick={() => removeItem(item.id)}
+              >
+                Remove
+              </button>
+            </div>
           </div>
         ))}
       </div>
