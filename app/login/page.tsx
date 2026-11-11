@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -21,7 +22,6 @@ export default function LoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
-
       const data = await res.json();
 
       if (!res.ok) {
@@ -33,37 +33,50 @@ export default function LoginPage() {
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
       router.push("/");
-    } catch (err) {
-      setError("Server se connect nahi ho paya");
+    } catch {
+      setError("Server se connect nahi ho paya. Ek minute baad dobara try karo.");
       setLoading(false);
     }
   };
 
   return (
-    <div style={{ maxWidth: 400, margin: "60px auto", padding: 20 }}>
-      <h1>Login</h1>
-      <form onSubmit={handleLogin}>
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          style={{ display: "block", width: "100%", marginBottom: 10, padding: 8 }}
-        />
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          style={{ display: "block", width: "100%", marginBottom: 10, padding: 8 }}
-        />
-        {error && <p style={{ color: "red" }}>{error}</p>}
-        <button type="submit" disabled={loading} style={{ padding: 10, width: "100%" }}>
-          {loading ? "Logging in..." : "Login"}
-        </button>
-      </form>
+    <div className="page-narrow">
+      <div className="panel">
+        <h1 style={{ textAlign: "center" }}>Welcome back</h1>
+        <p className="muted" style={{ textAlign: "center", marginBottom: 24 }}>
+          Apne account me login karo
+        </p>
+
+        <form onSubmit={handleLogin}>
+          <label className="label">Email</label>
+          <input
+            type="email"
+            className="field"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+          <label className="label">Password</label>
+          <input
+            type="password"
+            className="field"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+          {error && <p className="error-text">{error}</p>}
+          <button type="submit" disabled={loading} className="btn-primary">
+            {loading ? "Logging in..." : "Login"}
+          </button>
+        </form>
+
+        <p className="muted" style={{ textAlign: "center", marginTop: 18 }}>
+          Naya account?{" "}
+          <Link href="/signup" className="link-green">
+            Sign up
+          </Link>
+        </p>
+      </div>
     </div>
   );
 }
