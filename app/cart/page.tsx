@@ -14,9 +14,12 @@ type CartItem = {
     product: {
       name: string;
       price: number;
+      imageUrls?: string[];
     };
   };
 };
+
+const money = (n: number) => "₹" + n.toLocaleString("en-IN");
 
 export default function CartPage() {
   const router = useRouter();
@@ -36,9 +39,15 @@ export default function CartPage() {
     fetch(`${process.env.NEXT_PUBLIC_API_URL}/cart`, {
       headers: { Authorization: `Bearer ${token}` },
     })
-      .then((res) => res.json())
-      .then((data) => {
-        setItems(data);
+      .then(async (res) => {
+        if (res.status === 401) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          router.push("/login");
+          return;
+        }
+        const data = await res.json();
+        setItems(Array.isArray(data) ? data : []);
         setLoading(false);
       })
       .catch(() => {
@@ -53,78 +62,89 @@ export default function CartPage() {
 
   const updateQuantity = async (id: string, quantity: number) => {
     if (quantity < 1) return;
-    const token = getToken();
-    await fetch(`${process.env.NEXT_PUBLIC_API_URL}/cart/${id}`, {
+    setError("");
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/cart/${id}`, {
       method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
       body: JSON.stringify({ quantity }),
     });
+    if (!res.ok) {
+      const data = await res.json();
+      setError(data.error || "Quantity update nahi hui");
+      return;
+    }
     fetchCart();
   };
 
   const removeItem = async (id: string) => {
-    const token = getToken();
     await fetch(`${process.env.NEXT_PUBLIC_API_URL}/cart/${id}`, {
       method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${getToken()}` },
     });
     fetchCart();
   };
 
-  const total = items.reduce((sum, item) => {
-    const price = item.variant.product.price + item.variant.extraPrice;
-    return sum + price * item.quantity;
-  }, 0);
+  const total = items.reduce(
+    (sum, item) => sum + (item.variant.product.price + item.variant.extraPrice) * item.quantity,
+    0
+  );
 
-  if (loading) return <p style={{ padding: 20 }}>Loading...</p>;
+  if (loading) return <p className="page muted">Loading...</p>;
 
   return (
-    <div style={{ maxWidth: 700, margin: "0 auto", padding: 20 }}>
-      <h1>Cart</h1>
-      {error && <p style={{ color: "red" }}>{error}</p>}
+    <div className="page">
+      <h1>Your cart</h1>
+      {error && <p className="error-text">{error}</p>}
 
-      {items.length === 0 && <p>Cart khaali hai</p>}
-
-      {items.map((item) => (
-        <div
-          key={item.id}
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            borderBottom: "1px solid #ddd",
-            padding: "12px 0",
-          }}
-        >
-          <div>
-            <p style={{ fontWeight: "bold" }}>{item.variant.product.name}</p>
-            <p style={{ fontSize: 13, color: "#666" }}>
-              {item.variant.size} {item.variant.color}
-            </p>
-            <p>₹{item.variant.product.price + item.variant.extraPrice}</p>
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <button onClick={() => updateQuantity(item.id, item.quantity - 1)}>-</button>
-            <span>{item.quantity}</span>
-            <button onClick={() => updateQuantity(item.id, item.quantity + 1)}>+</button>
-            <button onClick={() => removeItem(item.id)} style={{ marginLeft: 10, color: "red" }}>
-              Remove
-            </button>
-          </div>
+      {items.length === 0 && (
+        <div>
+          <p className="muted" style={{ marginBottom: 16 }}>
+            Cart khaali hai.
+          </p>
+          <button onClick={() => router.push("/")}>Shop pe jao</button>
         </div>
-      ))}
+      )}
+
+      {items.map((item) => {
+        const unit = item.variant.product.price + item.variant.extraPrice;
+        const img = item.variant.product.imageUrls?.[0];
+        return (
+          <div key={item.id} className="line-item">
+            {img ? (
+              <img src={img} alt="" className="line-thumb" />
+            ) : (
+              <div className="line-thumb" />
+            )}
+            <div className="line-info">
+              <p style={{ fontWeight: 600 }}>{item.variant.product.name}</p>
+              <p className="muted">
+                {[item.variant.size, item.variant.color].filter(Boolean).join(" · ")}
+              </p>
+              <p>{money(unit)}</p>
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <div className="qty">
+                <button onClick={() => updateQuantity(item.id, item.quantity - 1)}>-</button>
+                <span>{item.quantity}</span>
+                <button onClick={() => updateQuantity(item.id, item.quantity + 1)}>+</button>
+              </div>
+              <div style={{ marginTop: 8 }}>
+                <button className="btn-small btn-danger" onClick={() => removeItem(item.id)}>
+                  Remove
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })}
 
       {items.length > 0 && (
-        <div style={{ marginTop: 20 }}>
-          <h2>Total: ₹{total.toFixed(2)}</h2>
-          <button
-            onClick={() => router.push("/checkout")}
-            style={{ padding: "12px 20px", width: "100%" }}
-          >
+        <div style={{ marginTop: 28 }}>
+          <div className="row" style={{ marginBottom: 18 }}>
+            <h2 style={{ margin: 0 }}>Total</h2>
+            <h2 style={{ margin: 0 }}>{money(total)}</h2>
+          </div>
+          <button className="btn-primary" onClick={() => router.push("/checkout")}>
             Checkout
           </button>
         </div>
